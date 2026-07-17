@@ -1,8 +1,7 @@
 import chroma from "chroma-js";
-
-window.chroma = chroma;
-
-const getRandomColor = () => chroma.random().hex();
+import { getRandomAnimation } from "@/modules/getRandomAnimation.js";
+import { getRandomHexColor } from "@/modules/getRandomHexColor.js";
+import { Color } from "@/modules/Color.js";
 
 class ColorBox extends HTMLElement {
   constructor() {
@@ -13,7 +12,7 @@ class ColorBox extends HTMLElement {
   static get styles() {
     return /* css */`
       :host {
-        --size: 95px;
+        --size: 200px;
         --color: black;
       }
 
@@ -22,7 +21,7 @@ class ColorBox extends HTMLElement {
         place-items: center;
         color: var(--text-color, #fff);
         font-family: "Victor Mono", monospace;
-        font-size: 1.2rem;
+        font-size: 1.5rem;
         font-weight: bold;
         width: var(--size);
         height: var(--size);
@@ -34,45 +33,36 @@ class ColorBox extends HTMLElement {
           3px 3px 4px #0008;
         user-select: none;
       }
-
-      /*
-      :host {
-        opacity: 0;
-      }
-      */
-
     `;
   }
 
   connectedCallback() {
-    const defaultColor = getRandomColor();
+    const defaultColor = getRandomHexColor();
     const color = this.getAttribute("color") || defaultColor;
     const isValidColor = chroma.valid(color);
     this.color = isValidColor ? color : defaultColor;
     this.render();
     this.showAnimation();
     this.update();
+    this.addEventListener("mousemove", (ev) => this.onMouseMove(ev));
+  }
+
+  onMouseMove(ev) {
+    const size = Number.parseInt(getComputedStyle(this).width);
+    const { offsetX, offsetY } = ev;
+    const x = ~~((Math.max(0, offsetX) * 100) / size);
+    const y = ~~((Math.max(0, offsetY) * 100) / size);
   }
 
   showAnimation() {
-    const n = Math.floor(Math.random() * 4);
-
-    const options = {
-      duration: 500,
-      easing: "ease",
-      fill: "forwards"
-    };
-
-    n === 0 && this.animate([{ opacity: "0" }, { opacity: "1" }], options);
-    n === 1 && this.animate([{ scale: "0" }, { scale: "1" }], options);
-    n === 2 && this.animate([{ translate: "0 -200px" }, { translate: "0 0" }], options);
-    n === 3 && this.animate([{ scale: "0", rotate: "0" }, { scale: "1", rotate: "360deg" }], options);
+    const { keyframes, options } = getRandomAnimation();
+    this.animate(keyframes, options);
   }
 
-  setText(hex) {
+  setText(str) {
     const container = this.shadowRoot.querySelector(".container");
-    const isValidContrast = chroma.contrast("#ffffff", hex) > 4.5;
-    container.textContent = chroma(hex).hex();
+    const isValidContrast = chroma.contrast("#ffffff", str) > 4.5;
+    container.textContent = chroma(str).hex();
     this.style.setProperty("--text-color", isValidContrast ? "white" : "black");
   }
 
